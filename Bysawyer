@@ -1,0 +1,388 @@
+--[[
+    COMPACT V1 - FINAL VERSION
+    - Elements: Button, Toggle, Slider, Dropdown, Textbox, Keybind
+    - DisplayOrder: 103838233
+    - Centered Title Bar Controls (— and ✕)
+    - Modern Redesigned Confirmation Modal
+]]
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local Library = {}
+
+function Library:Init(title, restoreText)
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "CompactUILibrary"
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.IgnoreGuiInset = true
+    ScreenGui.DisplayOrder = 103838233
+    ScreenGui.Parent = PlayerGui
+
+    local function makeDraggable(topBar, frame)
+        local dragging, dragStart, startPos
+        topBar.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                dragStart = input.Position
+                startPos = frame.Position
+            end
+        end)
+        UserInputService.InputChanged:Connect(function(input)
+            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                local delta = input.Position - dragStart
+                frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
+        end)
+        UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = false
+            end
+        end)
+    end
+
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Size = UserInputService.TouchEnabled and UDim2.new(0, 380, 0, 260) or UDim2.new(0, 500, 0, 350)
+    MainFrame.Position = UDim2.new(0.5, -250, 0.5, -175)
+    MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+    MainFrame.BackgroundTransparency = 0.1
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Parent = ScreenGui
+    Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+    local MainStroke = Instance.new("UIStroke", MainFrame); MainStroke.Color = Color3.fromRGB(255, 255, 255); MainStroke.Transparency = 0.85
+
+    local TitleBar = Instance.new("Frame")
+    TitleBar.Size = UDim2.new(1, 0, 0, 35)
+    TitleBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255); TitleBar.BackgroundTransparency = 0.95
+    TitleBar.Parent = MainFrame
+    Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 12)
+
+    local TitleText = Instance.new("TextLabel")
+    TitleText.Text = "  " .. (title or "COMPACT V1")
+    TitleText.Size = UDim2.new(0.5, 0, 1, 0)
+    TitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    TitleText.BackgroundTransparency = 1; TitleText.Font = Enum.Font.GothamBold; TitleText.TextSize = 11
+    TitleText.TextXAlignment = Enum.TextXAlignment.Left; TitleText.Parent = TitleBar
+
+    local ButtonContainer = Instance.new("Frame", TitleBar)
+    ButtonContainer.Size = UDim2.new(0, 70, 1, 0)
+    ButtonContainer.Position = UDim2.new(1, -75, 0, 0)
+    ButtonContainer.BackgroundTransparency = 1
+
+    local Min = Instance.new("TextButton", ButtonContainer)
+    Min.Text = "—"
+    Min.Size = UDim2.new(0, 30, 0, 30)
+    Min.Position = UDim2.new(0, 0, 0.5, -15)
+    Min.BackgroundTransparency = 1
+    Min.TextColor3 = Color3.fromRGB(180, 180, 180)
+    Min.Font = Enum.Font.GothamBold
+    Min.TextSize = 14
+
+    local Close = Instance.new("TextButton", ButtonContainer)
+    Close.Text = "✕"
+    Close.Size = UDim2.new(0, 30, 0, 30)
+    Close.Position = UDim2.new(0, 35, 0.5, -15)
+    Close.BackgroundTransparency = 1
+    Close.TextColor3 = Color3.fromRGB(180, 180, 180)
+    Close.Font = Enum.Font.GothamBold
+    Close.TextSize = 14
+
+    makeDraggable(TitleBar, MainFrame)
+
+    local Sidebar = Instance.new("ScrollingFrame")
+    Sidebar.Size = UDim2.new(0, 110, 1, -60)
+    Sidebar.Position = UDim2.new(0, 0, 0, 35)
+    Sidebar.BackgroundTransparency = 1
+    Sidebar.ScrollBarThickness = 0
+    Sidebar.Parent = MainFrame
+    local SidebarLayout = Instance.new("UIListLayout", Sidebar); SidebarLayout.Padding = UDim.new(0, 4)
+    Instance.new("UIPadding", Sidebar).PaddingLeft = UDim.new(0, 8); Sidebar.UIPadding.PaddingTop = UDim.new(0, 10)
+
+    local Container = Instance.new("Frame")
+    Container.Size = UDim2.new(1, -125, 1, -70)
+    Container.Position = UDim2.new(0, 120, 0, 40)
+    Container.BackgroundTransparency = 1
+    Container.Parent = MainFrame
+
+    local ReopenPill = Instance.new("TextButton")
+    ReopenPill.Size = UDim2.new(0, 110, 0, 35)
+    ReopenPill.Position = UDim2.new(0.5, -55, 0, 50)
+    ReopenPill.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+    ReopenPill.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ReopenPill.Text = restoreText or "RESTORE"
+    ReopenPill.Font = Enum.Font.GothamBold
+    ReopenPill.TextSize = 10
+    ReopenPill.Visible = false
+    ReopenPill.Parent = ScreenGui
+    Instance.new("UICorner", ReopenPill).CornerRadius = UDim.new(0, 8)
+    local PillStroke = Instance.new("UIStroke", ReopenPill); PillStroke.Color = Color3.fromRGB(255,255,255); PillStroke.Transparency = 0.7
+    makeDraggable(ReopenPill, ReopenPill)
+
+    local ModalOverlay = Instance.new("TextButton", ScreenGui)
+    ModalOverlay.Size = UDim2.new(1, 0, 1, 0)
+    ModalOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    ModalOverlay.BackgroundTransparency = 1
+    ModalOverlay.AutoButtonColor = false
+    ModalOverlay.Text = ""
+    ModalOverlay.Visible = false
+    ModalOverlay.ZIndex = 100
+
+    local ModalFrame = Instance.new("Frame", ModalOverlay)
+    ModalFrame.Size = UDim2.new(0, 260, 0, 140)
+    ModalFrame.Position = UDim2.new(0.5, -130, 0.5, -70)
+    ModalFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+    ModalFrame.BorderSizePixel = 0
+    Instance.new("UICorner", ModalFrame).CornerRadius = UDim.new(0, 12)
+    local ModalStroke = Instance.new("UIStroke", ModalFrame); ModalStroke.Color = Color3.fromRGB(255, 255, 255); ModalStroke.Transparency = 0.9
+
+    local ModalTitle = Instance.new("TextLabel", ModalFrame)
+    ModalTitle.Size = UDim2.new(1, 0, 0, 40)
+    ModalTitle.BackgroundTransparency = 1
+    ModalTitle.Text = "Confirmation"
+    ModalTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ModalTitle.Font = Enum.Font.GothamBold
+    ModalTitle.TextSize = 14
+
+    local ModalDesc = Instance.new("TextLabel", ModalFrame)
+    ModalDesc.Size = UDim2.new(1, -40, 0, 40)
+    ModalDesc.Position = UDim2.new(0, 20, 0, 35)
+    ModalDesc.BackgroundTransparency = 1
+    ModalDesc.Text = "Are you sure you want to unload the script?"
+    ModalDesc.TextColor3 = Color3.fromRGB(180, 180, 180)
+    ModalDesc.Font = Enum.Font.Gotham
+    ModalDesc.TextSize = 11
+    ModalDesc.TextWrapped = true
+
+    local ButtonRow = Instance.new("Frame", ModalFrame)
+    ButtonRow.Size = UDim2.new(1, -30, 0, 35)
+    ButtonRow.Position = UDim2.new(0, 15, 1, -50)
+    ButtonRow.BackgroundTransparency = 1
+
+    local YB = Instance.new("TextButton", ButtonRow)
+    YB.Size = UDim2.new(0.48, 0, 1, 0)
+    YB.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+    YB.Text = "Unload"
+    YB.TextColor3 = Color3.fromRGB(255, 255, 255)
+    YB.Font = Enum.Font.GothamBold
+    YB.TextSize = 11
+    Instance.new("UICorner", YB)
+
+    local NB = Instance.new("TextButton", ButtonRow)
+    NB.Size = UDim2.new(0.48, 0, 1, 0)
+    NB.Position = UDim2.new(0.52, 0, 0, 0)
+    NB.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+    NB.Text = "Cancel"
+    NB.TextColor3 = Color3.fromRGB(200, 200, 200)
+    NB.Font = Enum.Font.GothamBold
+    NB.TextSize = 11
+    Instance.new("UICorner", NB)
+
+    local function showModal(state)
+        if state then
+            ModalOverlay.Visible = true
+            TweenService:Create(ModalOverlay, TweenInfo.new(0.3), {BackgroundTransparency = 0.5}):Play()
+            ModalFrame.Size = UDim2.new(0, 240, 0, 120)
+            TweenService:Create(ModalFrame, TweenInfo.new(0.4, Enum.EasingStyle.BackOut), {Size = UDim2.new(0, 260, 0, 140)}):Play()
+        else
+            local t = TweenService:Create(ModalOverlay, TweenInfo.new(0.2), {BackgroundTransparency = 1})
+            t:Play()
+            t.Completed:Connect(function() ModalOverlay.Visible = false end)
+        end
+    end
+
+    local TabApi = {}
+
+    function TabApi:CreateTab(name)
+        local TabBtn = Instance.new("TextButton", Sidebar)
+        TabBtn.Size = UDim2.new(1, -10, 0, 28); TabBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 30); TabBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+        TabBtn.Text = name; TabBtn.Font = Enum.Font.Gotham; TabBtn.TextSize = 11; Instance.new("UICorner", TabBtn)
+        
+        local TabPage = Instance.new("ScrollingFrame", Container)
+        TabPage.Size = UDim2.new(1, 0, 1, 0); TabPage.BackgroundTransparency = 1; TabPage.Visible = false; TabPage.ScrollBarThickness = 0
+        Instance.new("UIListLayout", TabPage).Padding = UDim.new(0, 6)
+
+        TabBtn.MouseButton1Click:Connect(function()
+            for _, v in pairs(Container:GetChildren()) do v.Visible = false end
+            for _, v in pairs(Sidebar:GetChildren()) do if v:IsA("TextButton") then v.BackgroundColor3 = Color3.fromRGB(25,25,30); v.TextColor3 = Color3.fromRGB(150,150,150) end end
+            TabPage.Visible = true; TabBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 50); TabBtn.TextColor3 = Color3.fromRGB(255,255,255)
+        end)
+
+        local ElementApi = {}
+
+        function ElementApi:CreateButton(text, callback)
+            local BBtn = Instance.new("TextButton", TabPage)
+            BBtn.Size = UDim2.new(1, -10, 0, 30); BBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 40); BBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+            BBtn.Text = text; BBtn.Font = Enum.Font.Gotham; BBtn.TextSize = 11; Instance.new("UICorner", BBtn)
+            BBtn.MouseButton1Click:Connect(callback)
+        end
+        
+        function ElementApi:CreateToggle(text, callback)
+            local TFrame = Instance.new("Frame", TabPage); TFrame.Size = UDim2.new(1, -10, 0, 30); TFrame.BackgroundTransparency = 1
+            local TText = Instance.new("TextLabel", TFrame); TText.Text = text; TText.Size = UDim2.new(0.7,0,1,0); TText.TextColor3 = Color3.fromRGB(200,200,200); TText.BackgroundTransparency = 1; TText.TextXAlignment = Enum.TextXAlignment.Left; TText.Font = Enum.Font.Gotham; TText.TextSize = 11
+            local TBtn = Instance.new("TextButton", TFrame); TBtn.Size = UDim2.new(0, 30, 0, 16); TBtn.Position = UDim2.new(1,-35,0.5,-8); TBtn.BackgroundColor3 = Color3.fromRGB(40,40,45); TBtn.Text = ""
+            Instance.new("UICorner", TBtn).CornerRadius = UDim.new(1, 0)
+            local Ball = Instance.new("Frame", TBtn); Ball.Size = UDim2.new(0,12,0,12); Ball.Position = UDim2.new(0,2,0.5,-6); Ball.BackgroundColor3 = Color3.fromRGB(150,150,150); Instance.new("UICorner", Ball).CornerRadius = UDim.new(1,0)
+            
+            local enabled = false
+            TBtn.MouseButton1Click:Connect(function()
+                enabled = not enabled
+                TweenService:Create(TBtn, TweenInfo.new(0.2), {BackgroundColor3 = enabled and Color3.fromRGB(255,255,255) or Color3.fromRGB(40,40,45)}):Play()
+                TweenService:Create(Ball, TweenInfo.new(0.2), {Position = enabled and UDim2.new(1,-14,0.5,-6) or UDim2.new(0,2,0.5,-6), BackgroundColor3 = enabled and Color3.fromRGB(0,0,0) or Color3.fromRGB(150,150,150)}):Play()
+                callback(enabled)
+            end)
+        end
+
+        function ElementApi:CreateSlider(text, min, max, default, callback)
+            local SFrame = Instance.new("Frame", TabPage); SFrame.Size = UDim2.new(1, -10, 0, 45); SFrame.BackgroundTransparency = 1
+            local SText = Instance.new("TextLabel", SFrame); SText.Text = text .. ": " .. default; SText.Size = UDim2.new(1,0,0.5,0); SText.TextColor3 = Color3.fromRGB(180,180,180); SText.BackgroundTransparency = 1; SText.TextXAlignment = Enum.TextXAlignment.Left; SText.Font = Enum.Font.Gotham; SText.TextSize = 10
+            local Bar = Instance.new("Frame", SFrame); Bar.Size = UDim2.new(1,0,0,4); Bar.Position = UDim2.new(0,0,0.75,0); Bar.BackgroundColor3 = Color3.fromRGB(40,40,45)
+            local Fill = Instance.new("Frame", Bar); Fill.Size = UDim2.new(0,0,1,0); Fill.BackgroundColor3 = Color3.fromRGB(200,200,200)
+            local Ball = Instance.new("Frame", Bar); Ball.Size = UDim2.new(0, 12, 0, 12); Ball.BackgroundColor3 = Color3.fromRGB(255, 255, 255); Ball.ZIndex = 3; Instance.new("UICorner", Ball).CornerRadius = UDim.new(1, 0)
+            
+            local function move(input)
+                local pos = math.clamp((input.Position.X - Bar.AbsolutePosition.X) / Bar.AbsoluteSize.X, 0, 1)
+                Fill.Size = UDim2.new(pos, 0, 1, 0)
+                Ball.Position = UDim2.new(pos, -6 + (6 * (1 - pos * 2)), 0.5, -6)
+                local val = math.floor(min + (max - min) * pos)
+                SText.Text = text .. ": " .. val; callback(val)
+            end
+
+            task.spawn(function()
+                repeat task.wait() until Bar.AbsoluteSize.X > 0
+                local startPos = math.clamp((default - min) / (max - min), 0, 1)
+                Fill.Size = UDim2.new(startPos, 0, 1, 0)
+                Ball.Position = UDim2.new(startPos, -6 + (6 * (1 - startPos * 2)), 0.5, -6)
+            end)
+
+            local sliding = false
+            Bar.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then sliding = true; move(input) end end)
+            UserInputService.InputChanged:Connect(function(input) if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then move(input) end end)
+            UserInputService.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then sliding = false end end)
+        end
+
+        function ElementApi:CreateDropdown(text, list, callback)
+            local DFrame = Instance.new("Frame", TabPage); DFrame.Size = UDim2.new(1,-10,0,30); DFrame.BackgroundColor3 = Color3.fromRGB(35,35,40); Instance.new("UICorner", DFrame)
+            local DText = Instance.new("TextLabel", DFrame); DText.Text = text .. ": " .. list[1]; DText.Size = UDim2.new(1,-30,1,0); DText.Position = UDim2.new(0,10,0,0); DText.TextColor3 = Color3.fromRGB(200,200,200); DText.BackgroundTransparency = 1; DText.TextXAlignment = Enum.TextXAlignment.Left; DText.Font = Enum.Font.Gotham; DText.TextSize = 11
+            local Arrow = Instance.new("TextLabel", DFrame); Arrow.Text = "▼"; Arrow.Size = UDim2.new(0,30,1,0); Arrow.Position = UDim2.new(1,-30,0,0); Arrow.TextColor3 = Color3.fromRGB(150,150,150); Arrow.BackgroundTransparency = 1
+            local DBtn = Instance.new("TextButton", DFrame); DBtn.Size = UDim2.new(1,0,1,0); DBtn.BackgroundTransparency = 1; DBtn.Text = ""
+            local DropList = Instance.new("Frame", TabPage); DropList.Size = UDim2.new(1,-10,0,0); DropList.BackgroundColor3 = Color3.fromRGB(30,30,35); DropList.Visible = false; DropList.ClipsDescendants = true
+            Instance.new("UICorner", DropList); Instance.new("UIListLayout", DropList)
+            
+            for _, v in pairs(list) do
+                local Opt = Instance.new("TextButton", DropList); Opt.Size = UDim2.new(1,0,0,25); Opt.BackgroundTransparency = 1; Opt.TextColor3 = Color3.fromRGB(150,150,150); Opt.Text = v; Opt.Font = Enum.Font.Gotham; Opt.TextSize = 10
+                Opt.MouseButton1Click:Connect(function()
+                    DText.Text = text .. ": " .. v; callback(v)
+                    DropList.Visible = false; DropList.Size = UDim2.new(1,-10,0,0)
+                end)
+            end
+            DBtn.MouseButton1Click:Connect(function() DropList.Visible = not DropList.Visible; DropList.Size = DropList.Visible and UDim2.new(1,-10,0, #list * 25) or UDim2.new(1,-10,0,0) end)
+        end
+
+        function ElementApi:CreateTextbox(text, placeholder, callback)
+            local TFrame = Instance.new("Frame", TabPage); TFrame.Size = UDim2.new(1, -10, 0, 30); TFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 40); Instance.new("UICorner", TFrame)
+            local TText = Instance.new("TextLabel", TFrame); TText.Text = text; TText.Size = UDim2.new(0.4,0,1,0); TText.Position = UDim2.new(0,10,0,0); TText.TextColor3 = Color3.fromRGB(200,200,200); TText.BackgroundTransparency = 1; TText.TextXAlignment = Enum.TextXAlignment.Left; TText.Font = Enum.Font.Gotham; TText.TextSize = 11
+            local Input = Instance.new("TextBox", TFrame); Input.Size = UDim2.new(0.5,0,0.8,0); Input.Position = UDim2.new(1,-10,0.5,0); Input.AnchorPoint = Vector2.new(1,0.5); Input.BackgroundColor3 = Color3.fromRGB(25,25,30); Input.TextColor3 = Color3.fromRGB(255,255,255); Input.Text = ""; Input.PlaceholderText = placeholder; Input.Font = Enum.Font.Gotham; Input.TextSize = 10; Instance.new("UICorner", Input)
+            Input.FocusLost:Connect(function() callback(Input.Text) end)
+        end
+
+        function ElementApi:CreateKeybind(text, default, callback)
+            local KFrame = Instance.new("Frame", TabPage); KFrame.Size = UDim2.new(1,-10,0,30); KFrame.BackgroundTransparency = 1
+            local KText = Instance.new("TextLabel", KFrame); KText.Text = text; KText.Size = UDim2.new(0.7,0,1,0); KText.TextColor3 = Color3.fromRGB(200,200,200); KText.BackgroundTransparency = 1; KText.TextXAlignment = Enum.TextXAlignment.Left; KText.Font = Enum.Font.Gotham; KText.TextSize = 11
+            local KBtn = Instance.new("TextButton", KFrame); KBtn.Size = UDim2.new(0, 60, 0, 20); KBtn.Position = UDim2.new(1,-65,0.5,-10); KBtn.BackgroundColor3 = Color3.fromRGB(35,35,40); KBtn.TextColor3 = Color3.fromRGB(255,255,255); KBtn.Text = default.Name; KBtn.Font = Enum.Font.Code; KBtn.TextSize = 10; Instance.new("UICorner", KBtn)
+            
+            local currentKey = default
+            local connection
+            
+            local function updateBind()
+                if connection then connection:Disconnect() end
+                connection = UserInputService.InputBegan:Connect(function(input, gpe)
+                    if not gpe and input.KeyCode == currentKey then callback() end
+                end)
+            end
+            
+            KBtn.MouseButton1Click:Connect(function()
+                KBtn.Text = "..."
+                local temp; temp = UserInputService.InputBegan:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.Keyboard then
+                        currentKey = input.KeyCode
+                        KBtn.Text = currentKey.Name
+                        updateBind()
+                        temp:Disconnect()
+                    end
+                end)
+            end)
+            updateBind()
+        end
+
+        return ElementApi
+    end
+
+    Min.MouseButton1Click:Connect(function() MainFrame.Visible = false; ReopenPill.Visible = true end)
+    ReopenPill.MouseButton1Click:Connect(function() MainFrame.Visible = true; ReopenPill.Visible = false end)
+    Close.MouseButton1Click:Connect(function() showModal(true) end)
+    NB.MouseButton1Click:Connect(function() showModal(false) end)
+    YB.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+
+    return TabApi
+end
+
+--[[ 
+    ---------------------------------------------------------
+    DOCUMENTATION & USAGE NOTES
+    ---------------------------------------------------------
+
+    1. INITIALIZATION:
+       local Window = Library:Init("Title Text", "Restore Button Text")
+       - Title Text: Appears in the top bar.
+       - Restore Button Text: Appears on the floating pill when minimized.
+
+    2. CREATING TABS:
+       local MainTab = Window:CreateTab("Combat")
+       - Tabs appear in the left sidebar.
+
+    3. ADDING ELEMENTS:
+       
+       A. TOGGLE:
+          MainTab:CreateToggle("Feature Name", function(state)
+              -- state is a boolean (true/false)
+          end)
+
+       B. BUTTON:
+          MainTab:CreateButton("Click Me", function()
+              -- Runs when clicked
+          end)
+
+       C. SLIDER:
+          MainTab:CreateSlider("Speed", 16, 100, 16, function(value)
+              -- min, max, default, callback(value)
+          end)
+
+       D. DROPDOWN:
+          MainTab:CreateDropdown("Choose", {"Option 1", "Option 2"}, function(selected)
+              -- selected is the string chosen
+          end)
+
+       E. TEXTBOX:
+          MainTab:CreateTextbox("Label", "Placeholder", function(text)
+              -- text is the user input
+          end)
+
+       F. KEYBIND:
+          MainTab:CreateKeybind("Action", Enum.KeyCode.F, function()
+              -- default key, callback runs when key is pressed
+          end)
+
+    4. TITLE BAR CONTROLS:
+       - — (Dash): Minimizes UI to a floating "Restore" pill.
+       - ✕ (X): Opens a modern confirmation modal before destroying the UI.
+       - Both buttons are perfectly centered in the top bar for a clean look.
+    ---------------------------------------------------------
+]]
+
+return Library
+
